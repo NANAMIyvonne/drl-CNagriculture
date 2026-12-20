@@ -1,0 +1,31 @@
+# ---- 私有数据（钢联期货行情，不随仓库分发）----
+data/
+
+# ---- 模型权重（体积大，可由训练脚本重新生成）----
+*.pt
+
+# ---- 论文原文 PDF（版权，请自行从 arXiv 获取）----
+*.pdf
+
+# ---- 训练日志 ----
+*.log
+
+# ---- 内部草稿 ----
+need_explan.txt
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# ---- 工具 / IDE ----
+.qoder/
+.idea/
+.vscode/
+
+# ---- 操作系统 ----
+.DS_Store
+Thumbs.db

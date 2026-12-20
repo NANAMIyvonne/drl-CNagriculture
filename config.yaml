@@ -1,0 +1,50 @@
+# 复现配置 — 论文硬参数 + 决策默认值
+# 论文给定（不可擅改）
+paper:
+  gamma: 0.3
+  train_bp: 0.0020
+  lstm_units: [64, 32]
+  activation: leaky_relu
+  optimizer: adam
+  rsi_window: 30
+  feature_window: 60
+  ewma_span: 60
+  dqn:
+    lr: 0.0001
+    batch_size: 64
+    replay_size: 5000
+    target_sync: 1000
+  pg:
+    lr: 0.0001
+  a2c:
+    critic_lr: 0.001
+    actor_lr: 0.0001
+    batch_size: 128
+
+# 决策默认值（待确认，见复现计划 §3）
+decisions:
+  D1_norm_close: zscore_60        # (p - mean60) / std60
+  D2_sigma_tgt: dynamic_001       # σ_tgt = 0.01 × p_{t-1}
+  D3_macd_pairs: [[8,24],[16,48],[32,96]]
+  D4_rsi_scale: div100            # RSI / 100
+  D5_episode: full_contract_history
+  D6_epsilon: {start: 1.0, end: 0.05, decay_steps: 20000}
+  D7_train_budget: {dqn_steps: 100000, a2c_steps: 100000, pg_episodes: 2000}
+  D8_test_bp: 0.0020              # headline 20bp; sweep 1-45bp
+  D9_portfolio_vol_target: 1.0
+  D10_window: {initial_train_years: 6, test_years: 5}
+  D11_mdd: cumulative_additive
+  D12_returns: additive           # r_t = p_t - p_{t-1}
+  D13_seeds: [0, 1, 2, 3, 4]
+  D14_rollover: ratio_adjust_code # 代码自动比率调整
+
+# 数据
+data:
+  raw_file: data/rowdata8.xls
+  clean_file: data/clean_panel.csv
+  contracts: [豆一, 豆二, 豆粕, 豆油, 玉米, 棕榈油, 白糖, 菜油]
+  asset_class: commodity          # 全部归为商品大类，共享一个模型
+  jump_threshold: 0.08            # >8% 日变动视为换月跳空
+
+# 成本扫描
+cost_sweep_bp: [1, 5, 10, 15, 20, 25, 30, 35, 40, 45]
