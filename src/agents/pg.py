@@ -82,7 +82,9 @@ class PGAgent:
         if len(returns) > 1:
             returns = (returns - returns.mean()) / (returns.std() + 1e-8)
 
-        log_probs = torch.stack(self.log_probs)
+        # squeeze batch dim: select_action uses unsqueeze(0), so each log_prob is [1];
+        # stack gives [T,1], which would broadcast against returns [T] into [T,T].
+        log_probs = torch.stack(self.log_probs).squeeze(-1)
         loss = -(log_probs * returns).sum()
 
         self.optimizer.zero_grad()

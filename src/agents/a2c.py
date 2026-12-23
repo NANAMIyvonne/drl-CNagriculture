@@ -16,6 +16,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 from dataclasses import dataclass
+from torch.distributions import Normal, TransformedDistribution
+from torch.distributions.transforms import TanhTransform
 
 
 @dataclass
@@ -67,13 +69,14 @@ class A2CAgent:
         mean, std, value = self.net(s)
 
         if training:
-            dist = torch.distributions.Normal(mean, std)
+            base = Normal(mean, std)
+            dist = TransformedDistribution(base, TanhTransform(cache_size=1))
             action = dist.sample()
-            action = torch.clamp(action, -1.0, 1.0)
             log_prob = dist.log_prob(action)
-            entropy = dist.entropy()
+            # tanh-squashed entropy has no closed form; use base Gaussian entropy
+            entropy = base.entropy()
         else:
-            action = mean
+            action = torch.tanh(mean)
             log_prob = torch.zeros_like(mean)
             entropy = torch.zeros_like(mean)
 
@@ -104,9 +107,12 @@ class A2CAgent:
         advantage = td_target - value
 
         # actor loss: -log_prob * advantage - entropy_bonus
-        dist = torch.distributions.Normal(mean, std)
-        log_prob = dist.log_prob(a)
-        entropy = dist.entropy()
+        base = Normal(mean, std)
+        dist = TransformedDistribution(base, TanhTransform(cache_size=1))
+        # stored actions are tanh samples in (-1,1); clamp for atanh numerical safety
+        a_safe = torch.clamp(a, -1.0 + 1e-6, 1.0 - 1e-6)
+        log_prob = dist.log_prob(a_safe)
+        entropy = base.entropy()
         actor_loss = -(log_prob * advantage.detach()).mean() - \
                      self.cfg.entropy_coef * entropy.mean()
 

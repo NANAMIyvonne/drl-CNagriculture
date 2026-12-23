@@ -39,7 +39,7 @@ class TradingEnv:
                 self.valid_start = t
                 break
 
-        self.n_steps = len(self.close) - self.valid_start - 1
+        self.n_steps = len(self.close) - self.valid_start
         self.reset()
 
     def reset(self) -> np.ndarray:
@@ -70,9 +70,6 @@ class TradingEnv:
 
         t = self.t
         t_next = t + 1
-
-        if t_next >= len(self.close):
-            return self._get_state(), 0.0, True, {}
 
         # reward uses PREVIOUS action (decided at t-1) earning r_t
         # At this step: prev_action was decided at t-1, earns r_t = close[t] - close[t-1]
@@ -109,10 +106,16 @@ class TradingEnv:
         self.total_reward += reward
         self.rewards_history.append(reward)
 
-        done = (self.t >= len(self.close) - 1)
+        done = (t_next >= len(self.close))
         info = {'date': str(self.dates[t].date()), 'action': a,
                 'gross': gross, 'cost': cost, 'turnover': turnover}
-        return self._get_state(), reward, done, info
+        # terminal next_state must stay a valid (window, n_features) array for replay;
+        # it is masked by done in TD targets, so reuse the last valid window.
+        if done:
+            next_state = self.feat_values[t - self.window + 1: t + 1].copy()
+        else:
+            next_state = self._get_state()
+        return next_state, reward, done, info
 
     @property
     def action_shape(self):

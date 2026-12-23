@@ -181,13 +181,13 @@ deep_reinforcement/
 
 | 里程碑 | 状态 | 备注 |
 |---|---|---|
-| M0 数据适配器 | ✅ | rowdata8.xls → clean_panel.csv；120 个换月跳空比率调整；残差 <8% |
-| M1 特征+基线+评估 | ✅ | 9 特征 + vol；baselines Sharpe: long=0.12, sign=-0.20, macd=-0.54 |
-| M2 环境+奖励 | ✅ | 手算测试通过；离散/连续双模式 |
-| M3 DQN | ✅ | 100k 完成：W1@0bp Sharpe=1.11, W2@0bp=0.06 |
-| M4 PG | ✅ | 200ep 完成：Sharpe≈-9（高方差，与论文定性一致） |
-| M5 A2C | ✅ | 100k 完成：W1 Sharpe=-0.14, W2=-0.64 |
-| M6 全协议汇总 | ✅ | 3 seeds × 成本扫描完成；统计验证通过 |
+| M0 数据适配器 | 通过 | rowdata8.xls → clean_panel.csv；120 个换月跳空比率调整；残差 <8% |
+| M1 特征+基线+评估 | 通过 | 9 特征 + vol；baselines Sharpe: long=0.12, sign=-0.20, macd=-0.54 |
+| M2 环境+奖励 | 通过 | 手算测试通过；离散/连续双模式 |
+| M3 DQN | 通过 | 100k 完成：W1@0bp Sharpe=1.11, W2@0bp=0.06 |
+| M4 PG | 通过 | 200ep 完成：Sharpe≈-9（高方差，与论文定性一致） |
+| M5 A2C | 通过 | 100k 完成：W1 Sharpe=-0.14, W2=-0.64 |
+| M6 全协议汇总 | 通过 | 3 seeds × 成本扫描完成；统计验证通过 |
 
 ### 关键 bug 修复（影响训练正确性）
 
@@ -238,13 +238,13 @@ Window 2 测试期有上行漂移，Long Only 胜出。DQN 的均值回归策略
 
 | 验收项 | 结果 | 判定 |
 |---|---|---|
-| DQN ≥ A2C > PG | DQN(1.2) >> A2C(-0.17) >> PG(-9) @0bp W1 | ✅ |
-| DQN > baselines（低成本） | DQN(1.2±0.09) >> Sign(0.03) @0bp W1, 3 seeds | ✅ |
-| 成本敏感性 | 盈亏平衡~10bp，与论文 Fig5 定性一致 | ✅ |
-| 训练稳定性 | DQN loss 收敛至 0，无发散 | ✅ |
-| 样本外无泄漏 | 冻结参数评估，扩张窗口协议 | ✅ |
-| 多 seed 稳健性 | 3 seeds 全部正 Sharpe@0-5bp，std<0.1 | ✅ |
-| 全品种全成本 DQN > baselines | W2 趋势期 Long Only 胜 | ⚠️ 部分 |
+| DQN ≥ A2C > PG | DQN(1.2) >> A2C(-0.17) >> PG(-9) @0bp W1 | 通过 |
+| DQN > baselines（低成本） | DQN(1.2±0.09) >> Sign(0.03) @0bp W1, 3 seeds | 通过 |
+| 成本敏感性 | 盈亏平衡~10bp，与论文 Fig5 定性一致 | 通过 |
+| 训练稳定性 | DQN loss 收敛至 0，无发散 | 通过 |
+| 样本外无泄漏 | 冻结参数评估，扩张窗口协议 | 通过 |
+| 多 seed 稳健性 | 3 seeds 全部正 Sharpe@0-5bp，std<0.1 | 通过 |
+| 全品种全成本 DQN > baselines | W2 趋势期 Long Only 胜 | 部分通过 |
 
 **总结**：方法复现成功。论文核心主张（DQN 学到基线无法捕获的盈利模式）在低成本下得到验证。
 绝对性能水平因数据域（中国农产品 vs 全球商品）和成本结构不同而低于论文，属预期偏差。

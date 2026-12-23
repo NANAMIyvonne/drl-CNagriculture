@@ -112,11 +112,9 @@ def train_dqn_window(envs: dict[str, TradingEnv], train_end_idx: int,
         state = states[name]
 
         if env.t > train_end_idx:
-            # flush pending transition with zero reward (episode boundary)
-            if pending[name] is not None:
-                ps, pa = pending[name]
-                agent.store(ps, pa, 0.0, state, True)
-                pending[name] = None
+            # window boundary: pending action's reward lies beyond the window.
+            # Discard the incomplete transition instead of fabricating a zero reward.
+            pending[name] = None
             states[name] = env.reset()
             episode_rewards[name] = 0.0
             contract_idx += 1
@@ -137,10 +135,8 @@ def train_dqn_window(envs: dict[str, TradingEnv], train_end_idx: int,
         episode_rewards[name] += reward
 
         if done or env.t > train_end_idx:
-            # flush: last action gets zero future reward (terminal)
-            agent.store(state, action, 0.0, next_state, True)
-            loss = agent.train_step()
-            step += 1
+            # episode ended: current (state, action) awaits a reward beyond the
+            # window/end of data → discard it (no fabricated terminal sample).
             pending[name] = None
             recent_rewards.append(episode_rewards[name])
             episode_rewards[name] = 0.0
@@ -181,7 +177,7 @@ def evaluate_agent(agent: DQNAgent, envs: dict[str, TradingEnv],
 
         ep_rewards = []
         ep_dates = []
-        while env.t <= test_end_idx and env.t < len(env.close) - 1:
+        while env.t <= test_end_idx:
             action = agent.select_action(state, training=False)
             state, reward, done, info = env.step(action)
             ep_rewards.append(reward)

@@ -38,7 +38,7 @@ def train_pg_window(envs: dict[str, TradingEnv], train_end_idx: int,
         ep_reward = 0.0
         step_in_ep = 0
 
-        while env.t <= train_end_idx and env.t < len(env.close) - 1:
+        while env.t <= train_end_idx:
             action = agent.select_action(state)
             next_state, reward, done, _ = env.step(action)
 
@@ -51,8 +51,10 @@ def train_pg_window(envs: dict[str, TradingEnv], train_end_idx: int,
             if done:
                 break
 
-        # last action gets zero terminal reward
-        agent.store_reward(0.0)
+        # last action's reward is unobserved (beyond window); drop its log_prob
+        # instead of fabricating a zero reward, keeping log_probs/rewards aligned.
+        if agent.log_probs:
+            agent.log_probs.pop()
         loss = agent.finish_episode()
         ep_rewards_log.append(ep_reward)
 
@@ -95,15 +97,8 @@ def train_a2c_window(envs: dict[str, TradingEnv], train_end_idx: int,
         state = states[name]
 
         if env.t > train_end_idx:
-            if pending[name] is not None:
-                ps, pa = pending[name]
-                batch_states.append(ps)
-                batch_actions.append(pa)
-                batch_rewards.append(0.0)
-                batch_next_states.append(state)
-                batch_dones.append(1.0)
-                pending[name] = None
-                step += 1
+            # window boundary: discard incomplete pending transition (reward beyond window)
+            pending[name] = None
             states[name] = env.reset()
             contract_idx += 1
             continue
@@ -125,12 +120,7 @@ def train_a2c_window(envs: dict[str, TradingEnv], train_end_idx: int,
         pending[name] = (state, action)
 
         if done or env.t > train_end_idx:
-            batch_states.append(state)
-            batch_actions.append(action)
-            batch_rewards.append(0.0)
-            batch_next_states.append(next_state)
-            batch_dones.append(1.0)
-            step += 1
+            # episode ended: discard incomplete pending transition (no fabricated zero)
             pending[name] = None
             states[name] = env.reset()
         else:
@@ -146,6 +136,10 @@ def train_a2c_window(envs: dict[str, TradingEnv], train_end_idx: int,
             )
             batch_states, batch_actions, batch_rewards = [], [], []
             batch_next_states, batch_dones = [], []
+            # discard incomplete pending transitions so no sample spans an update
+            # (strictly on-policy; fixes stale-sample bias from delayed rewards)
+            for n in names:
+                pending[n] = None
 
         if step > 0 and step % log_every == 0:
             avg_r = np.mean(recent_rewards[-log_every:]) if recent_rewards else 0.0
@@ -170,7 +164,7 @@ def evaluate_continuous(agent, envs, test_start_idx, test_end_idx):
             if done:
                 break
         ep_rewards, ep_dates = [], []
-        while env.t <= test_end_idx and env.t < len(env.close) - 1:
+        while env.t <= test_end_idx:
             action, _ = agent.select_action(state, training=False)
             state, reward, done, _ = env.step(action)
             ep_rewards.append(reward)
@@ -193,7 +187,7 @@ def evaluate_discrete(agent, envs, test_start_idx, test_end_idx):
             if done:
                 break
         ep_rewards, ep_dates = [], []
-        while env.t <= test_end_idx and env.t < len(env.close) - 1:
+        while env.t <= test_end_idx:
             action = agent.select_action(state)
             # clear trajectory buffer (we don't update during eval)
             agent.log_probs = []

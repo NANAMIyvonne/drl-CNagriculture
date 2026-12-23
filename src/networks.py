@@ -89,11 +89,12 @@ class GaussianActorCritic(nn.Module):
     def __init__(self, n_features: int = 9, hidden1: int = 64, hidden2: int = 32):
         super().__init__()
         self.encoder = LSTMEncoder(n_features, hidden1, hidden2)
+        # raw (pre-tanh) mean; squashing is done by TanhTransformedDistribution
+        # in the agent so the action density includes the tanh Jacobian.
         self.actor_mean = nn.Sequential(
             nn.Linear(hidden2, 16),
             nn.LeakyReLU(0.01),
             nn.Linear(16, 1),
-            nn.Tanh(),  # bound to [-1, 1]
         )
         self.actor_log_std = nn.Parameter(torch.zeros(1) - 0.5)
         self.critic = nn.Sequential(
