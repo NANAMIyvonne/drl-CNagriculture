@@ -20,18 +20,20 @@ from train import get_windows, set_seed
 
 def train_pg_window(envs: dict[str, TradingEnv], train_end_idx: int,
                     cfg: PGConfig, total_episodes: int = 2000,
-                    log_every: int = 200) -> PGAgent:
+                    log_every: int = 200, agent: PGAgent = None,
+                    start_episode: int = 0) -> PGAgent:
     """
     PG training: one episode = one contract traversal within training window.
     Reward alignment: env.step(a_t) returns R_t for a_{t-1}.
     We delay reward storage so log_prob(a_t) is paired with R_{t+1}.
+    Resume: pass a trained agent + start_episode (RNG state restored by caller).
     """
-    agent = PGAgent(cfg)
+    agent = agent if agent is not None else PGAgent(cfg)
     names = list(envs.keys())
     t0 = time.time()
     ep_rewards_log = []
 
-    for ep in range(total_episodes):
+    for ep in range(start_episode, total_episodes):
         name = names[ep % len(names)]
         env = envs[name]
         state = env.reset()
